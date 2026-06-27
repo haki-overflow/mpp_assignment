@@ -23,6 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include "can.h"
 #include "data.h"
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -69,6 +70,7 @@ uint8_t TxData1[12];
 uint8_t RxDara1[12];
 volatile uint8_t mpp_id_assigned_flag = 0;
 MPP_Battery_t battery[MAX_MPP] = {0};
+uint32_t pin_number[4] = {GPIO_PIN_15,GPIO_PIN_13,GPIO_PIN_11, GPIO_PIN_9};
 /* USER CODE END 0 */
 
 /**
@@ -107,7 +109,11 @@ int main(void)
   MX_ICACHE_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  CAN_Init();
+  if(CAN_Init() != HAL_OK){
+	  HAL_UART_Transmit(&huart1, "CANER\n", 6, 100);
+	  HAL_Delay(1000);
+	  NVIC_SystemReset();
+  }
 
   static uint32_t last_call = 0;
   int count = 0;
@@ -147,8 +153,9 @@ int main(void)
               count++;
               if(count >= 20)
               {
-
-                  HAL_GPIO_WritePin(GPIOC, 1 << (mpp-1), GPIO_PIN_SET);
+//            	  HAL_GPIO_WritePin(GPIOE, pin_number[mpp - 1], GPIO_PIN_RESET);
+//            	  HAL_Delay(1000);
+                  HAL_GPIO_WritePin(GPIOE, pin_number[mpp - 1], GPIO_PIN_SET);
                   count = 0;
               }
 
@@ -160,10 +167,10 @@ int main(void)
 
   	  if(now - last_print >= 1000)
   	  {
-
+  		  last_print = now;
   		  for(uint8_t i = 1; i <5; i++)   // indices 1-4
   		  {
-  			  char msg[200];
+  			  char msg[500];
   			  int len;
 
 
@@ -172,14 +179,14 @@ int main(void)
   					  "Protocol: %u  Control: %u  Charge Status: %u\n",
 					  battery[i].mpp_id, battery[i].protocol_version,
 					  battery[i].control_status, battery[i].charge_status);
-  			  HAL_UART_Transmit(&huart6, (uint8_t*)msg, len, 100);
+  			  HAL_UART_Transmit(&huart1, (uint8_t*)msg, len, 100);
 
   			  len = sprintf(msg,
   					  "Cell V Max: %u mV  Min: %u mV\n"
   					  "Cell T Max: %.1fK  Min: %.1fK\n",
 					  battery[i].cell_voltage_max, battery[i].cell_voltage_min,
 					  battery[i].cell_temp_max / 10.0, battery[i].cell_temp_min / 10.0);
-  			  HAL_UART_Transmit(&huart6, (uint8_t*)msg, len, 100);
+  			  HAL_UART_Transmit(&huart1, (uint8_t*)msg, len, 100);
 
   			  len = sprintf(msg,
   					  "Pack V: %u mV  Pack I: %d mA\n  Estimated Full Charge Time: %u sec\n"
@@ -190,12 +197,12 @@ int main(void)
 					  battery[i].rsoc / 100,
 					  battery[i].soh,
 					  battery[i].remaining_capacity);
-  			  HAL_UART_Transmit(&huart6, (uint8_t*)msg, len, 100);
+  			  HAL_UART_Transmit(&huart1, (uint8_t*)msg, len, 100);
 
   			  len = sprintf(msg,
   					  "Battery ID: %u\n  Rated Capacity: %u mAh\n  Rated Voltage: %u mV\n",
 					  battery[i].battery_id, battery[i].rated_capacity, battery[i].rated_voltage);
-  			  HAL_UART_Transmit(&huart6,  (uint8_t*)msg, len, 100);
+  			  HAL_UART_Transmit(&huart1,  (uint8_t*)msg, len, 100);
 
   			  len = sprintf(msg,
   					  "Discharge Voltage Min: %u mV\n",
@@ -204,7 +211,7 @@ int main(void)
   			  for(int j = 0; j < 14; j++)
   			  {
   				  len = sprintf(msg, "Cell %d: %u mV\n", j+1, battery[i].cell_voltage[j]);
-  				  HAL_UART_Transmit(&huart6, (uint8_t*)msg, len, 100);
+  				  HAL_UART_Transmit(&huart1, (uint8_t*)msg, len, 100);
   			  }
   		  }
 
@@ -233,17 +240,18 @@ void SystemClock_Config(void)
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_CSI;
-  RCC_OscInitStruct.CSIState = RCC_CSI_ON;
-  RCC_OscInitStruct.CSICalibrationValue = RCC_CSICALIBRATION_DEFAULT;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
+  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+  RCC_OscInitStruct.HSIDiv = RCC_HSI_DIV1;
+  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
-  RCC_OscInitStruct.PLL.PLLSource = RCC_PLL1_SOURCE_CSI;
-  RCC_OscInitStruct.PLL.PLLM = 1;
-  RCC_OscInitStruct.PLL.PLLN = 96;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLL1_SOURCE_HSI;
+  RCC_OscInitStruct.PLL.PLLM = 4;
+  RCC_OscInitStruct.PLL.PLLN = 24;
   RCC_OscInitStruct.PLL.PLLP = 2;
   RCC_OscInitStruct.PLL.PLLQ = 2;
   RCC_OscInitStruct.PLL.PLLR = 2;
-  RCC_OscInitStruct.PLL.PLLRGE = RCC_PLL1_VCIRANGE_2;
+  RCC_OscInitStruct.PLL.PLLRGE = RCC_PLL1_VCIRANGE_3;
   RCC_OscInitStruct.PLL.PLLVCOSEL = RCC_PLL1_VCORANGE_WIDE;
   RCC_OscInitStruct.PLL.PLLFRACN = 0;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
@@ -427,14 +435,6 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : PB5 PB6 */
-  GPIO_InitStruct.Pin = GPIO_PIN_5|GPIO_PIN_6;
-  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  GPIO_InitStruct.Alternate = GPIO_AF9_FDCAN2;
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 

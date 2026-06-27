@@ -1,0 +1,3 @@
+../Core/Src/can.c:10:19:CAN_Init	40	static
+../Core/Src/can.c:35:19:CAN_SendFrames	64	static
+../Core/Src/can.c:60:6:HAL_FDCAN_RxFifo0Callback	72	static

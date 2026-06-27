@@ -3,7 +3,7 @@
 #include "data.h"
 
 extern FDCAN_HandleTypeDef hfdcan1;
-extern UART_HandleTypeDef  huart6;
+extern UART_HandleTypeDef  huart1;
 extern volatile uint8_t mpp_id_assigned_flag;
 extern MPP_Battery_t battery[MAX_MPP];
 
@@ -78,6 +78,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 		battery[rxHeader.Identifier & 0x0F].charge_status=data[6];
 		mpp_id_assigned_flag = 1;
 		battery[rxHeader.Identifier & 0x0F].last_mpp_update_counter = HAL_GetTick();
+//		HAL_UART_Transmit(&huart1, "it\n", 3, 100);
 	}
 	/*SOP Frame*/
 
