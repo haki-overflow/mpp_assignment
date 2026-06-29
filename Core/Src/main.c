@@ -48,7 +48,6 @@ FDCAN_HandleTypeDef hfdcan1;
 UART_HandleTypeDef huart1;
 
 /* USER CODE BEGIN PV */
-
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -109,15 +108,12 @@ int main(void)
   MX_ICACHE_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  if(CAN_Init() != HAL_OK){
-	  HAL_UART_Transmit(&huart1, "CANER\n", 6, 100);
-	  HAL_Delay(1000);
-	  NVIC_SystemReset();
-  }
+  CAN_Init();
 
   static uint32_t last_call = 0;
   int count = 0;
   uint8_t mpp = 1;
+  uint8_t mpp_checker = 1;
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -139,29 +135,57 @@ int main(void)
 	  uint32_t now = HAL_GetTick();
 	  uint8_t tx[2] = {mpp, mpp << 4};
 
-      if(now - last_call >= 10 && (mpp<5))
+      if(now - last_call >= 10)
       {
           last_call = now;
 
           uint8_t tx_data[2] = {0x20, 0x91};
           CAN_SendFrames(0x88, tx_data, 2);
 
-          if(mpp_id_assigned_flag == 0 && battery[mpp].mpp_id == 0)
+          if(mpp_id_assigned_flag == 0 && battery[mpp].mpp_id == 0 && mpp < 5)
           {
 
               CAN_SendFrames(0x6E, tx, 2);
               count++;
               if(count >= 20)
               {
-//            	  HAL_GPIO_WritePin(GPIOE, pin_number[mpp - 1], GPIO_PIN_RESET);
-//            	  HAL_Delay(1000);
+            	  HAL_GPIO_WritePin(GPIOE, pin_number[mpp - 1], GPIO_PIN_RESET);
+            	  HAL_Delay(1000);
                   HAL_GPIO_WritePin(GPIOE, pin_number[mpp - 1], GPIO_PIN_SET);
                   count = 0;
               }
 
           }
+      }
+
+
+
+
+      if(battery[mpp_checker].mpp_id != 0)
+      {
+    	  if((now - battery[mpp_checker].last_mpp_update_counter > 500))
+    	  {
+    		  mpp = battery[mpp_checker].mpp_id;
+    		  battery[mpp_checker] = (MPP_Battery_t){0};
+    	  }
 
       }
+
+      if(mpp >5) mpp = 4;
+      mpp_checker++;
+      mpp_checker %= 5;
+
+
+
+
+//          static uint8_t x = 1;
+//          if(battery[x].mpp_id != 0 && (now - battery[x].last_mpp_update_counter > 2000))
+//          {
+//              battery[x] = (MPP_Battery_t){0};
+//              if(mpp > x) mpp = x;
+//
+//          }
+//          x++;
 
       static uint32_t last_print = 0;
 
@@ -310,7 +334,7 @@ static void MX_FDCAN1_Init(void)
   hfdcan1.Init.DataSyncJumpWidth = 1;
   hfdcan1.Init.DataTimeSeg1 = 1;
   hfdcan1.Init.DataTimeSeg2 = 1;
-  hfdcan1.Init.StdFiltersNbr = 1;
+  hfdcan1.Init.StdFiltersNbr = 5;
   hfdcan1.Init.ExtFiltersNbr = 0;
   hfdcan1.Init.TxFifoQueueMode = FDCAN_TX_FIFO_OPERATION;
   if (HAL_FDCAN_Init(&hfdcan1) != HAL_OK)

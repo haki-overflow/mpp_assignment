@@ -9,28 +9,52 @@ extern MPP_Battery_t battery[MAX_MPP];
 
 HAL_StatusTypeDef CAN_Init(void)
 {
-    /* Global filter: accept every standard frame into RXFIFO0 */
-    FDCAN_FilterTypeDef f = {0};
-    f.IdType       = FDCAN_STANDARD_ID;
-    f.FilterIndex  = 0;
-    f.FilterType   = FDCAN_FILTER_RANGE;   /* range filter covers all IDs   */
-    f.FilterConfig = FDCAN_FILTER_TO_RXFIFO0;
-    f.FilterID1    = 0x000;               /* from ID 0x000 …               */
-    f.FilterID2    = 0x7FF;               /* … to  ID 0x7FF  (accept all)  */
-    if (HAL_FDCAN_ConfigFilter(&hfdcan1, &f) != HAL_OK)
+	FDCAN_FilterTypeDef f = {0};
+
+	f.IdType = FDCAN_STANDARD_ID;
+	f.FilterConfig = FDCAN_FILTER_TO_RXFIFO0;
+	f.FilterType = FDCAN_FILTER_RANGE;
+
+	f.FilterIndex = 0;
+	f.FilterID1 = 0x70;
+	f.FilterID2 = 0x78;
+	if (HAL_FDCAN_ConfigFilter(&hfdcan1, &f) != HAL_OK)
         return HAL_ERROR;
 
-    /* Reject anything that does NOT match a filter (belt-and-suspenders) */
-    HAL_FDCAN_ConfigGlobalFilter(&hfdcan1,
-        FDCAN_REJECT, FDCAN_REJECT,
-        FDCAN_REJECT_REMOTE, FDCAN_REJECT_REMOTE);
-
-    if (HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
+	f.FilterIndex = 1;
+	f.FilterID1 = 0xB0;
+	f.FilterID2 = 0xB8;
+	if (HAL_FDCAN_ConfigFilter(&hfdcan1, &f) != HAL_OK)
         return HAL_ERROR;
 
-    return HAL_FDCAN_Start(&hfdcan1);
+	f.FilterType = FDCAN_FILTER_MASK;
+
+	f.FilterIndex = 2;
+	f.FilterID1 = 0x400;
+	f.FilterID2 = 0x70C;
+	if (HAL_FDCAN_ConfigFilter(&hfdcan1, &f) != HAL_OK)
+        return HAL_ERROR;
+
+	f.FilterIndex = 3;
+	f.FilterID1 = 0x500;
+	f.FilterID2 = 0x70C;
+	if (HAL_FDCAN_ConfigFilter(&hfdcan1, &f) != HAL_OK)
+        return HAL_ERROR;
+
+	f.FilterIndex = 4;
+	f.FilterID1 = 0X600;
+	f.FilterID2 = 0x70C;
+ 	if (HAL_FDCAN_ConfigFilter(&hfdcan1, &f) != HAL_OK)
+        return HAL_ERROR;
+
+	HAL_FDCAN_ConfigGlobalFilter(&hfdcan1, FDCAN_REJECT, FDCAN_REJECT, FDCAN_REJECT_REMOTE, FDCAN_REJECT_REMOTE);
+
+	if (HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
+        return HAL_ERROR;
+
+
+	return HAL_FDCAN_Start(&hfdcan1);
 }
-
 
 HAL_StatusTypeDef CAN_SendFrames(uint32_t id, uint8_t *data, uint8_t len)
 {
@@ -78,8 +102,8 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 		battery[rxHeader.Identifier & 0x0F].charge_status=data[6];
 		mpp_id_assigned_flag = 1;
 		battery[rxHeader.Identifier & 0x0F].last_mpp_update_counter = HAL_GetTick();
-//		HAL_UART_Transmit(&huart1, "it\n", 3, 100);
 	}
+
 	/*SOP Frame*/
 
 	if(((rxHeader.Identifier & 0xBF) > 0xB0) && ((rxHeader.Identifier & 0xBF) < 0xB9) ){
@@ -91,6 +115,8 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 		battery[rxHeader.Identifier & 0x0F].sop_charge[1]	=  data[5];
 		battery[rxHeader.Identifier & 0x0F].sop_charge[2]	=  data[6];
 		battery[rxHeader.Identifier & 0x0F].sop_charge[3]	=  data[7];
+		battery[rxHeader.Identifier & 0x0F].last_mpp_update_counter = HAL_GetTick();
+
 
 	}
 
@@ -102,6 +128,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 		battery[(rxHeader.Identifier >> 4) & 0xF].cell_voltage_min = ((data[2] << 8) | data[3]);
 		battery[(rxHeader.Identifier >> 4) & 0xF].cell_temp_max    = ((data[4] << 8) | data[5]);
 		battery[(rxHeader.Identifier >> 4) & 0xF].cell_temp_min    = ((data[6] << 8) | data[7]);
+
 	}
 
 	if((rxHeader.Identifier & 0xF0F) == 0x401)
