@@ -27,7 +27,8 @@ Core/Src/main.o: ../Core/Src/main.c ../Core/Inc/main.h \
  ../Drivers/STM32H5xx_HAL_Driver/Inc/stm32h5xx_hal_uart_ex.h \
  ../Drivers/STM32H5xx_HAL_Driver/Inc/stm32h5xx_hal_exti.h \
  ../Drivers/STM32H5xx_HAL_Driver/Inc/stm32h5xx_hal_fdcan.h \
- ../Core/Inc/can.h ../Core/Inc/main.h ../Core/Inc/data.h
+ ../Core/Inc/can.h ../Core/Inc/main.h ../Core/Inc/mpp.h ../Core/Inc/can.h \
+ ../Core/Inc/data.h ../Core/Inc/data.h
 ../Core/Inc/main.h:
 ../Drivers/STM32H5xx_HAL_Driver/Inc/stm32h5xx_hal.h:
 ../Core/Inc/stm32h5xx_hal_conf.h:
@@ -59,4 +60,7 @@ Core/Src/main.o: ../Core/Src/main.c ../Core/Inc/main.h \
 ../Drivers/STM32H5xx_HAL_Driver/Inc/stm32h5xx_hal_fdcan.h:
 ../Core/Inc/can.h:
 ../Core/Inc/main.h:
+../Core/Inc/mpp.h:
+../Core/Inc/can.h:
+../Core/Inc/data.h:
 ../Core/Inc/data.h:
