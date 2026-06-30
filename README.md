@@ -1,7 +1,7 @@
 # Honda MPP Discharger ECU Firmware
 
-STM32H523VETx (Cortex-M33) firmware for a Discharger ECU communicating with
-up to 4 Honda MPP (Motor Power Pack) battery units over a single FDCAN1 bus
+STM32H523VETx (Cortex-M33) firmware for a ECU communicating with
+up to 4 Honda MPP battery units over a single FDCAN1 bus
 at 500 kbps.
 
 ## File Roles
